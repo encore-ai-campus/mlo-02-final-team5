@@ -1,9 +1,10 @@
-# 공동 영역(기획안 19.5절, AGENTS.md 3장): 이 경로를 바꾸는 PR은 두 사람에게 리뷰가 자동으로 요청됩니다.
+# 공동 영역(AGENTS.md 3장): 이 경로를 바꾸는 PR은 두 사람에게 리뷰가 자동으로 요청됩니다.
 # 리뷰 요청은 알림 용도이며 병합을 막지 않습니다(각자 병합 방식, 이슈 #1 B-7 결정).
 # 자기 도메인 경로는 적지 않습니다.
 
 /contracts/          @seoloo @GitJANG961013
 /platform/           @seoloo @GitJANG961013
 /ml/common/          @seoloo @GitJANG961013
+/services/common/    @seoloo @GitJANG961013
 /services/app-api/   @seoloo @GitJANG961013
 /.github/            @seoloo @GitJANG961013

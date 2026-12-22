@@ -7,6 +7,10 @@
 
 - 기준 기획안: `docs/plan/2026-12-15_기획안.md`
 - `docs/plan/2026-12-10_기획안.md`는 2026-12-15 기획안으로 대체되었고, `docs/plan/초기 기획안.md`는 2026-12-10 기획안으로 대체되었습니다. 둘 다 참고용으로만 읽습니다.
+- 문서끼리 내용이 다르면 아래 순서로 따릅니다.
+  1. 2026-12-15 기획안
+  2. 2026-12-15 WBS(`docs/plan/wbs/2026-12-15_WBS.xlsx`), 요구사항 정의서(`docs/specs/요구사항_정의서.md`)
+  3. 2026-12-10 기획안: 위 문서와 어긋나지 않는 세부 내용만 참고합니다.
 - 이 규칙은 2026-12-15 기획안을 바탕으로 합니다. 기획안이 바뀌면 이 파일도 함께 고칩니다.
 - 기획안과 다르게 해야 할 것 같으면 작업하기 전에 사람에게 먼저 확인합니다.
 
@@ -16,29 +20,62 @@
 - 팀원 2명, 9주(2026-12-29 ~ 2027-02-23, 중간 발표 2027-01-22, 최종 제출 2027-02-19, 최종 발표 2027-02-23).
 - 나누는 원칙: 기반(설치 · 운영)은 역할로, 그 위의 잡 · DAG · 서비스 · 실험은 도메인으로 나눕니다. 두 사람이 각자 자기 도메인의 MLOps를 끝까지 구성합니다 (기획안 3장).
   - **호현(리스크 도메인)**: 백엔드(FastAPI 공통 템플릿, risk-api · order-service · settlement-service · app-api), DB 스키마 · 마이그레이션, 생성기 · 재생기, 상품 태그 · 이미지, 결제 FDS, 판매자 정산 위험, 리스크 실시간 파이프라인, 리스크 MLOps, 외부 확인, 분석 · BI
-  - **기욱(추천 도메인 · 앱 · 인프라)**: 고객 앱 · 운영 콘솔, 인프라(k8s · Helm · Kafka/Redis/Spark/Airflow/MLflow/PostgreSQL 배포, CI), 모니터링, 추천 도메인, 추천 실시간 파이프라인, 추천 MLOps, 캡처 이미지 검색(후순위)
-- 배포는 Kubernetes(로컬 클러스터 + AWS EC2 k3s, Helm)가 기본이고, Docker Compose는 대체용입니다 (기획안 17.2절).
+  - **기욱(추천 도메인 · 앱 · 인프라)**: 고객 앱 · 운영 콘솔, 인프라(k8s · Helm · Kafka/Redis/Spark/Airflow/MLflow/PostgreSQL 배포, CI), 모니터링, 추천 도메인, 추천 실시간 파이프라인, 추천 MLOps, 계정 · 인증(회원가입, 로그인, 토큰, 역할 권한), 캡처 이미지 검색(후순위)
+- 배포는 Kubernetes(로컬 클러스터 + AWS EC2 k3s, Helm)가 기본이고, Docker Compose는 대체용입니다 (기획안 5.2절).
 - 현재 상태: 프로젝트 시작 전 기틀을 세팅하는 단계이며, 아직 코드는 없습니다. 진행 상황은 GitHub 이슈 #1을 봅니다.
 
-## 3. 저장소 구조와 소유 (기획안 18.3절)
+## 3. 저장소 구조와 소유 (기획안 3.1절, 3.2절)
 
-폴더는 필요한 작업을 할 때 2026-12-10 기획안(`docs/plan/2026-12-10_기획안.md`) 19.5절의 폴더 구조대로 만듭니다. 임의로 다른 최상위 폴더를 만들지 않습니다.
+폴더는 한꺼번에 만들지 않고, 필요한 작업을 할 때 아래 구조대로 만듭니다. 임의로 다른 최상위 폴더를 만들지 않습니다.
+
+```text
+<repo>/
+├─ .github/                CI · CD, 보안 검사, 이슈 · PR 양식
+├─ contracts/              topics/, redis/, api/
+├─ platform/
+│  ├─ k8s/                 Helm, 네트워크 정책, 백업
+│  ├─ db/                  스키마 · 마이그레이션, DB 역할 · 권한
+│  ├─ generator/           config/, scenarios/, holdout.sha256, tests/
+│  ├─ replayer/            쇼핑 · 결제 재생, 부하 시험
+│  ├─ observability/       Prometheus · Grafana
+│  └─ compose/             대체 배포로 전환할 때만 생성
+├─ services/               서비스마다 Dockerfile, tests/ 포함
+│  ├─ common/              FastAPI 공통 템플릿, 로그 필터, 감사 로그, auth/(역할, 비밀번호, JWT)
+│  ├─ app-api/             화면 API, auth/(가입, 로그인, 토큰)
+│  ├─ risk-api/            판정, 룰, 결제 정책, 라벨 저장소
+│  ├─ order-service/       주문 상태, 정정 발행, 금액 검증
+│  ├─ settlement-service/  지급 원장, 계좌 검증
+│  ├─ session-consumer/    세션 상태 · 요약
+│  └─ reco-api/            추천 API, 재정렬
+├─ pipelines/
+│  ├─ batch/               reco/, seller/
+│  ├─ streaming/seller/    판매자 실시간 집계
+│  ├─ airflow/dags/        두 도메인의 DAG
+│  └─ marts/               분석 마트 SQL
+├─ ml/                     common/, risk/, seller/, reco/
+├─ app/                    app/(customer), app/(console), src/
+├─ analysis/               notebooks/poc, notebooks/reports, tableau/
+├─ tests/                  contract/, e2e/(보안 통합 테스트 포함)
+├─ data/                   Git 제외, 각자 PC에 생성
+└─ docs/                   plan, architecture, specs, adr, runbooks, meetings, weekly, incidents, results, templates
+```
 
 | 경로 | 소유 | 주로 작성 | 변경 규칙 |
 |---|---|---|---|
 | `contracts/`, `ml/common/`, `.github/` | 공동 | 변경을 요청한 쪽(`.github/`는 기욱) | 상대 담당에게 리뷰 자동 요청(CODEOWNERS), 각자 병합 |
-| `platform/` | 공동 | 생성기 · 재생기(`platform/generator/`, `platform/replayer/`)는 호현, 그 외 실행 환경 · 관측(`platform/observability/` 등)은 기욱 | 상대 담당에게 리뷰 자동 요청(CODEOWNERS), 각자 병합 |
-| `services/app-api/` | 공동 | 호현 | 상대 담당에게 리뷰 자동 요청(CODEOWNERS), 각자 병합 |
-| `services/risk-api/`, `services/order-service/`, `services/settlement-service/`, `pipelines/batch/seller/`, `pipelines/streaming/seller/`, `ml/risk/`, `ml/seller/` | 리스크 | 호현 | CI 통과 후 셀프 병합 |
+| `platform/` | 공동 | 생성기 · 재생기(`platform/generator/`, `platform/replayer/`)와 `platform/db/`는 호현(계정 · 토큰 테이블은 기욱), 그 외 실행 환경 · 관측(`platform/observability/` 등)은 기욱 | 상대 담당에게 리뷰 자동 요청(CODEOWNERS), 각자 병합 |
+| `services/common/`, `services/app-api/` | 공동 | 호현, 각 폴더의 `auth/`는 기욱 | 상대 담당에게 리뷰 자동 요청(CODEOWNERS), 각자 병합 |
+| `services/risk-api/`, `services/order-service/`, `services/settlement-service/`, `pipelines/batch/seller/`, `pipelines/streaming/seller/`, `pipelines/marts/`, `ml/risk/`, `ml/seller/` | 리스크 | 호현 | CI 통과 후 셀프 병합 |
 | `services/session-consumer/`, `services/reco-api/`, `pipelines/batch/reco/`, `ml/reco/` | 추천 | 기욱 | CI 통과 후 셀프 병합 |
+| `pipelines/airflow/` | 공동 | DAG별 담당 | CI 통과 후 셀프 병합 |
 | `app/` | 공동 | 기욱 | CI 통과 후 셀프 병합, 공통 컴포넌트 변경 시 상대에게 공유 |
 | `analysis/` | 공동 | 호현 | CI 통과 후 셀프 병합 |
-| `docs/` | 공동 | 각자 | CI 통과 후 셀프 병합 |
+| `tests/`, `docs/` | 공동 | 각자 | CI 통과 후 셀프 병합 |
 
 - 단위 테스트는 각 서비스 · 잡 폴더 안의 `tests/`에, 계약 테스트와 E2E는 최상위 `tests/`에 둡니다.
 - 도메인 간 약속(Kafka 토픽 스키마, Redis 키 스키마, API 명세)은 `contracts/`에만 둡니다.
 
-## 4. 반드시 지킬 설계 규칙 (기획안 2.3절, 17.3절)
+## 4. 반드시 지킬 설계 규칙 (기획안 2.3절, 2.4절, 4.1절)
 
 - 추천 도메인으로는 학습 제외 · 노출 제외 · 정정 여부만 전달합니다. 위험 점수와 판정 사유는 리스크 도메인 밖으로 보내지 않습니다.
 - 판매자 심사 상태는 FDS 모델의 피처로 쓰지 않고, 결제 정책 단계에서만 씁니다.
@@ -63,7 +100,7 @@
   - 서비스 비밀값은 k8s Secret으로만 주입합니다. 이미지는 Non-root로 실행하고, 외부 GitHub Action은 커밋 SHA로 고정합니다.
   - Gitleaks · Trivy 검사에 걸린 변경은 우회하지 않고 고칩니다. Trivy 예외는 `.trivyignore`에 사유와 함께 적습니다.
 
-## 6. 협업 규칙 (기획안 19.3절)
+## 6. 협업 규칙 (2026-12-10 기획안 19.3절)
 
 - **작업 단위**: 모든 작업은 이슈에서 시작합니다. 착수 전에 이슈에 완료 기준, 입력 데이터, 인터페이스 영향 여부, 추정 공수를 적습니다.
 - **브랜치**: `main`에서 이슈 단위로 만듭니다. 이름은 `<도메인>/<이슈번호>-<작업>`이며, 도메인은 `risk`, `reco`, `platform` 중 하나입니다. 예: `platform/1-claude-skills`. 수명은 1~3일입니다.
@@ -75,7 +112,7 @@
   - PR 제목에는 이슈 번호를 넣지 않습니다. squash merge가 PR 번호를 자동으로 붙입니다.
 - **병합**: squash merge만 씁니다. main에는 PR로만 반영하고, 작성자가 자기 PR을 직접 병합합니다. 공동 영역 PR은 상대 담당에게 리뷰가 자동으로 요청되지만 병합을 막지는 않습니다.
 - **라벨**: 도메인 `team:risk` · `team:reco` · `team:platform`, 유형 `type:feature` · `type:contract` · `type:experiment` · `type:release` · `type:request`, 장애 `ci-failure` · `incident`
-- **기록 위치** (기획안 19.6절): 결정 기록 `docs/adr/`, 검증 · 분석 결과 `docs/results/`, 회의록 `docs/meetings/`, 주간 보고 `docs/weekly/`, 장애 보고서 `docs/incidents/`, 각종 명세 `docs/specs/`
+- **기록 위치** (2026-12-10 기획안 19.6절): 결정 기록 `docs/adr/`, 검증 · 분석 결과 `docs/results/`, 회의록 `docs/meetings/`, 주간 보고 `docs/weekly/`, 장애 보고서 `docs/incidents/`, 각종 명세 `docs/specs/`
 
 ## 7. AI 도구 작업 규칙
 
