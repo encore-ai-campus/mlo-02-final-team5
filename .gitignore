@@ -10,6 +10,9 @@ data/
 .claude/settings.local.json
 CLAUDE.local.md
 
+# 개인 문서 어투 규칙 (로컬 전용)
+docs/writing-tone.md
+
 # Python
 __pycache__/
 *.py[cod]
