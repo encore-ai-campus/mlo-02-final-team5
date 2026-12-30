@@ -10,6 +10,10 @@
 | `reco` | 추천 | `supplemental_records`, `reco_exclusions`, `reco_holds`, `consents`, `reco_candidates`, `product_popularity`, `reco_impressions`, `monthly_reports` |
 | `truth` | 평가 코드 | `truth_payments`, `truth_customers` |
 
+## 테이블 관계도
+
+![DB 테이블 관계도](../../docs/architecture/2026-12-30_DB_테이블_관계도.png)
+
 ## 실행 (PowerShell, 저장소 루트)
 
 빈 DB에 파일 번호 순서로 적용됩니다.
